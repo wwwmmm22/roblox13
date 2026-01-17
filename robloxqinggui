@@ -1,0 +1,75 @@
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui",15)
+local recordedCFrame = nil
+local uiCreated = false
+
+local function Teleport()
+    local c = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    local h = c:WaitForChild("HumanoidRootPart",10)
+    if not h then return end
+    local i = workspace:FindFirstChild("School"):FindFirstChild("Item")
+    if not i then return end
+    local function T(o)
+        if o then
+            local r = o:IsA("BasePart")and o or o:FindFirstChildWhichIsA("BasePart",true)
+            if r then
+                local cf = r.CFrame + Vector3.new(0,3,0)
+                h.CFrame = cf
+                task.delay(0.1,function()if h and r then h.CFrame = cf end end)
+            end
+        end
+    end
+    T(i:FindFirstChild("Doll"))
+    T(i:FindFirstChild("Book"))
+    T(i:FindFirstChild("Flask"))
+    T(i:FindFirstChild("Dumbbell"))
+end
+
+local function Record()
+    local c = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    local h = c:WaitForChild("HumanoidRootPart",10)
+    if h then recordedCFrame = h.CFrame end
+end
+
+local function GotoRecord()
+    local c = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    local h = c:WaitForChild("HumanoidRootPart",10)
+    if h and recordedCFrame then h.CFrame = recordedCFrame end
+end
+
+local function CreateUI()
+    if uiCreated then return end
+    uiCreated = true
+    local s = Instance.new("ScreenGui",PlayerGui)
+    s.Name,s.DisplayOrder = "TeleportUI",999
+    local function Btn(t,p,c)
+        local b = Instance.new("TextButton",s)
+        b.Size,b.Position,b.BackgroundColor3 = UDim2.new(0,120,0,120),p,c
+        b.Text,b.TextColor3,b.Font,b.FontSize,b.TextWrapped = t,Color3.new(1,1,1),Enum.Font.SourceSansBold,Enum.FontSize.Size14,true
+        local cr = Instance.new("UICorner",b)
+        cr.CornerRadius = UDim.new(0.5,0)
+        return b
+    end
+    Btn("传送\n书，玩偶，杠铃，瓶子",UDim2.new(1,-440,1,-140),Color3.new(0,0.6,1)).MouseButton1Click:Connect(Teleport)
+    Btn("记录当前坐标",UDim2.new(1,-290,1,-140),Color3.new(0.2,0.8,0.2)).MouseButton1Click:Connect(Record)
+    Btn("传送至\n记录点",UDim2.new(1,-140,1,-140),Color3.new(0.8,0.4,0)).MouseButton1Click:Connect(GotoRecord)
+    -- 监听ScreenGui被销毁事件，自动重建
+    s.AncestryChanged:Connect(function(_,parent)
+        if not parent then
+            uiCreated = false
+            CreateUI()
+        end
+    end)
+end
+
+-- 初始创建UI
+CreateUI()
+
+-- 监听角色重生事件，确保UI始终存在
+LocalPlayer.CharacterAdded:Connect(function()
+    if not PlayerGui:FindFirstChild("TeleportUI") then
+        uiCreated = false
+        CreateUI()
+    end
+end)
